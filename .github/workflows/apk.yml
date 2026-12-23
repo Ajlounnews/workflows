@@ -1,0 +1,35 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: 'عنوان السيرفر (مثل https://tawsilni-server.onrender.com)'
+        required: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tawsilni_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Android scaffold
+        run: |
+          flutter create --platforms=android --org com.tawsilni --project-name tawsilni_ajloun /tmp/scaffold
+          cp -r /tmp/scaffold/android ./android
+      - run: python3 tool/prepare_android.py
+        env:
+          API_BASE: ${{ inputs.api_base }}
+      - run: flutter pub get
+      - run: flutter build apk --release --dart-define=API_BASE=${{ inputs.api_base }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tawsilni-apk
+          path: tawsilni_app/build/app/outputs/flutter-apk/app-release.apk
